@@ -4,11 +4,16 @@ import errorHandler from "./middleware/errorHandler.js";
 import apiRoutes from "./routes/index.js";
 
 const app = express();
+const frontendOrigins = (process.env.FRONTEND_ORIGIN ||
+  "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 app.disable("x-powered-by");
 app.use(
   cors({
-    origin: process.env.FRONTEND_ORIGIN || "http://localhost:3000",
+    origin: frontendOrigins,
     methods: ["GET", "POST", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }),

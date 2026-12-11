@@ -1,0 +1,12 @@
+import { Router } from "express";
+import { requireAuth } from "../middleware/auth.js";
+import upload from "../middleware/upload.js";
+import { deleteDocument, downloadDocument, getDocument, getDocuments, uploadDocument } from "../controllers/documentController.js";
+const router = Router();
+router.use(requireAuth);
+router.post("/upload", upload.single("document"), uploadDocument);
+router.get("/", getDocuments);
+router.get("/:id/download", downloadDocument);
+router.get("/:id", getDocument);
+router.delete("/:id", deleteDocument);
+export default router;
