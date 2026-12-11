@@ -76,3 +76,28 @@ credential was ever committed or shared, rotate it before deployment.
 Keep all chunks searched together on the same embedding model. If you change
 embedding models, re-embed the documents; chat does not automatically exclude
 chunks created by a different model.
+
+## Testing rules
+
+Use a separate local or staging MongoDB database and a small test set of PDFs.
+The following should not be done with this code while testing:
+
+- Do not use production MongoDB data, production JWT secrets, or real user
+  credentials.
+- Do not commit `.env`, API keys, database credentials, tokens, or uploaded
+  test PDFs containing personal or confidential information.
+- Do not test deletion or overwrite behavior against data you cannot restore.
+  Create disposable documents and verify ownership before deleting them.
+- Do not switch embedding models or Atlas vector dimensions in the middle of a
+  test run. Rebuild the index and re-embed the test documents consistently.
+- Do not expose Ollama or MongoDB ports publicly just to make testing easier.
+- Do not treat PDF text extraction as OCR: scanned or image-only PDFs may return
+  little or no text and may not produce useful chat answers.
+- Do not bypass JWT authentication or owner checks in tests and leave those
+  test routes or configuration in the application.
+- Do not use prompt injection text as a reason to trust or override the
+  retrieved context. Test that the model remains limited to the provided
+  sources and does not expose another user's documents.
+- Do not run large upload or concurrent chat load tests against shared
+  production infrastructure; the synchronous upload and chat flows can consume
+  memory and model resources.
