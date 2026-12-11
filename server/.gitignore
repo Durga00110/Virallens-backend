@@ -1,0 +1,17 @@
+# Dependencies
+**/node_modules/
+
+# Compiled output
+**/dist/
+**/coverage/
+
+# Local environment files (keep the example template in Git)
+**/.env/
+**/.env.*/
+
+# Logs and local OS files
+**/*.log
+**/npm-debug.log*
+**/yarn-debug.log*
+**/pnpm-debug.log*
+**/.DS_Store
