@@ -4,7 +4,7 @@ This extends the existing Express 4 + TypeScript + MongoDB native-driver backend
 
 ## Setup
 
-1. Copy `.env.example` to `.env` and fill in `MONGODB_URI`, `JWT_SECRET` (32+ characters), and DB name.
+1. Copy `.env.example` to `.env` and fill in `MONGODB_URI`, `JWT_SECRET` (32+ characters), and DB name. Set `REDIS_URL` to enable the optional chat-response cache.
 2. Install packages: `npm install`.
 3. Start Ollama and pull both models:
    ```bash
@@ -41,6 +41,8 @@ All document/chat APIs require `Authorization: Bearer <JWT>` from the existing `
 - `GET /api/documents/:id/download` — owned PDF download.
 - `DELETE /api/documents/:id` — deletes chunks, GridFS file and metadata.
 - `POST /api/chat` — JSON `{ "question": "...", "documentId": "optional-id" }`; retrieves only the current user's chunks and asks Phi-3 to answer with source references.
+
+When `REDIS_URL` is configured, chat responses for a specific document are cached for one hour by user, document, question, chat model, embedding model, and vector index. Ownership and document-readiness are checked before using a cached response. Requests without `documentId` are not cached. If Redis is unavailable, chat continues without caching.
 
 ## Important limitations / production hardening
 

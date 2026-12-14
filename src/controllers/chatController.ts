@@ -3,6 +3,11 @@ import { ObjectId } from "mongodb";
 import { z } from "zod";
 import type { AuthRequest } from "../middleware/auth.js";
 import { getDb } from "../models/db.js";
+import {
+  type CachedChatResponse,
+  getCachedChatResponse,
+  setCachedChatResponse,
+} from "../services/chatCache.js";
 import { embedQuestion } from "../services/ragService.js";
 
 const schema = z.object({
@@ -43,10 +48,18 @@ export async function chatWithDocuments(
           .status(404)
           .json({ error: "Document not found or not ready" });
     }
+    const documentId = parsed.data.documentId;
+    if (documentId) {
+      const cached = await getCachedChatResponse(
+        ownerId,
+        documentId,
+        parsed.data.question,
+      );
+      if (cached) return res.json(cached);
+    }
     const queryVector = await embedQuestion(parsed.data.question);
     const filter: Record<string, unknown> = { ownerId: { $eq: ownerId } };
-    if (parsed.data.documentId)
-      filter.documentId = { $eq: parsed.data.documentId };
+    if (documentId) filter.documentId = { $eq: documentId };
     const pipeline: Record<string, unknown>[] = [
       {
         $vectorSearch: {
@@ -72,22 +85,23 @@ export async function chatWithDocuments(
       .collection("chunks")
       .aggregate(pipeline)
       .toArray();
-    const rawCount = await getDb()
-      .collection("chunks")
-      .countDocuments({
-        ownerId,
-        ...(parsed.data.documentId
-          ? { documentId: parsed.data.documentId }
-          : {}),
-      });
 
-    if (!matches.length)
-      return res.json({
+    if (!matches.length) {
+      const response: CachedChatResponse = {
         success: true,
         answer:
           "I couldn't find relevant information in your uploaded documents.",
         sources: [],
-      });
+      };
+      if (documentId)
+        await setCachedChatResponse(
+          ownerId,
+          documentId,
+          parsed.data.question,
+          response,
+        );
+      return res.json(response);
+    }
     const context = matches
       .map(
         (m, i) =>
@@ -110,7 +124,7 @@ export async function chatWithDocuments(
     const result = (await response.json()) as {
       message?: { content?: string };
     };
-    return res.json({
+    const chatResponse: CachedChatResponse = {
       success: true,
       answer: result.message?.content || "No answer generated.",
       sources: matches.map((m, i) => ({
@@ -120,7 +134,15 @@ export async function chatWithDocuments(
         pageNumber: m.pageNumber,
         score: m.score,
       })),
-    });
+    };
+    if (documentId)
+      await setCachedChatResponse(
+        ownerId,
+        documentId,
+        parsed.data.question,
+        chatResponse,
+      );
+    return res.json(chatResponse);
   } catch (error) {
     next(error);
   }

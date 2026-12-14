@@ -81,6 +81,7 @@ export async function listUserDocuments(ownerId: string) {
     .sort({ createdAt: -1 })
     .toArray();
 }
+
 export async function findUserDocument(id: string, ownerId: string) {
   if (!ObjectId.isValid(id)) return null;
   return documents().findOne(
@@ -88,6 +89,7 @@ export async function findUserDocument(id: string, ownerId: string) {
     { projection: { processingError: 0 } },
   );
 }
+
 export async function removeUserDocument(id: string, ownerId: string) {
   if (!ObjectId.isValid(id)) return null;
   const document = await documents().findOne({
@@ -101,6 +103,7 @@ export async function removeUserDocument(id: string, ownerId: string) {
   await documents().deleteOne({ _id: document._id, ownerId });
   return document;
 }
+
 export function openDocumentDownload(gridFsId: ObjectId) {
   return getPdfBucket().openDownloadStream(gridFsId);
 }
